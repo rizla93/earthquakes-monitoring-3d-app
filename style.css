@@ -1,0 +1,26 @@
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+
+:root {
+    --my-width: 100vw;
+}
+
+calcite-shell-panel {
+    --calcite-shell-panel-min-width: var(--my-width);
+}
+
+calcite-tile-group {
+    width: var(--my-width);
+}
+
+#my-custom-group {
+    display: flex;
+    justify-content: center;
+}
+
+calcite-tile {
+    flex: 1;
+}
