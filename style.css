@@ -8,6 +8,10 @@ body {
     --my-width: 100vw;
 }
 
+arcgis-scene{
+    background-color: black;
+}
+
 calcite-shell-panel {
     --calcite-shell-panel-min-width: var(--my-width);
 }

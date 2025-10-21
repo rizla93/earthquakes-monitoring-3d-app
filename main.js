@@ -1,14 +1,237 @@
-const button = document.getElementById("info-button");
-const notice = document.getElementById("info-notice");
+(async () => {
+  // Import necessary modules from the ArcGIS API for JavaScript.
+  const [FeatureLayer, Basemap, CSVLayer, Graphic] = await $arcgis.import([
+    "@arcgis/core/layers/FeatureLayer.js",
+    "@arcgis/core/Basemap.js",
+    "@arcgis/core/layers/CSVLayer.js",
+    "@arcgis/core/Graphic.js",
+  ]);
 
-button?.addEventListener("click", function() {
+  /*****************************************************************
+   * Component and view setup
+   *****************************************************************/
+  const viewElement = document.querySelector("arcgis-scene");
+
+  const countryBorders = new FeatureLayer({
+    url: "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/World_Countries_(Generalized)/FeatureServer/0",
+    renderer: {
+      type: "simple",
+      symbol: {
+        type: "polygon-3d",
+        symbolLayers: [
+          {
+            type: "fill",
+            outline: {
+              color: [255, 255, 255, 0.8],
+              size: 1,
+            },
+          },
+        ],
+      },
+    },
+  });
+
+  const plateTectonicBorders = new FeatureLayer({
+    url: "https://services2.arcgis.com/cFEFS0EWrhfDeVw9/arcgis/rest/services/plate_tectonics_boundaries/FeatureServer",
+    elevationInfo: {
+      mode: "on-the-ground",
+    },
+    renderer: {
+      type: "simple",
+      symbol: {
+        type: "line-3d",
+        symbolLayers: [
+          {
+            type: "line",
+            material: { color: [255, 133, 125, 0.7] },
+            size: 3,
+          },
+        ],
+      },
+    },
+  });
+
+  viewElement.ground = {
+    opacity: 0,
+  };
+
+  viewElement.basemap = new Basemap({
+    baseLayers: [countryBorders, plateTectonicBorders],
+  });
+
+  await viewElement.viewOnReady();
+
+  viewElement.qualityProfile = "high";
+  viewElement.alphaCompositingEnabled = true;
+  viewElement.environment = {
+    background: {
+      type: "color",
+      color: [0, 0, 0, 0],
+    },
+    starsEnabled: false,
+    atmosphereEnabled: false,
+  };
+
+  const button = document.getElementById("info-button");
+  const notice = document.getElementById("info-notice");
+
+  button?.addEventListener("click", function () {
     notice.open = true;
     button.hidden = true;
-});
+  });
 
-notice?.addEventListener("calciteNoticeClose", function() {
+  notice?.addEventListener("calciteNoticeClose", function () {
     button.hidden = false;
-});
+  });
+
+  const exaggeratedElevation = {
+    mode: "absolute-height",
+    featureExpressionInfo: {
+      expression: "-$feature.depth * 6",
+    },
+    unit: "kilometers",
+  };
+
+  // define the earthquakes layer
+  const earthquakeLayer = new CSVLayer({
+    url: "./earthquake_data.csv",
+    elevationInfo: exaggeratedElevation,
+    screenSizePerspectiveEnabled: false,
+    renderer: {
+      type: "simple",
+      symbol: {
+        type: "point-3d",
+        symbolLayers: [
+          {
+            type: "object",
+            resource: {
+              primitive: "sphere",
+            },
+            material: { color: [255, 250, 239, 0.8] },
+            depth: 10000,
+            height: 10000,
+            width: 10000,
+          },
+        ],
+      },
+      visualVariables: [
+        {
+          type: "size",
+          field: "mag",
+          axis: "all",
+          stops: [
+            { value: 5.5, size: 70000, label: "<15%" },
+            { value: 7, size: 250000, label: "25%" },
+          ],
+        },
+        {
+          type: "color",
+          field: "mag",
+          legendOptions: {
+            title: "Magnitude",
+          },
+          stops: [
+            { value: 6, color: [254, 240, 217], label: "4.5 - 6" },
+            { value: 7, color: [179, 0, 0], label: ">7" },
+          ],
+        },
+      ],
+    },
+    popupTemplate: {
+      content:
+        "Magnitude {mag} {type} hit {place} on {time} at a depth of {depth} km.",
+      title: "Earthquake info",
+      fieldInfos: [
+        {
+          fieldName: "time",
+          format: {
+            dateFormat: "short-date-long-time-24",
+          },
+        },
+        {
+          fieldName: "mag",
+          format: {
+            places: 1,
+            digitSeparator: true,
+          },
+        },
+        {
+          fieldName: "depth",
+          format: {
+            places: 1,
+            digitSeparator: true,
+          },
+        },
+      ],
+    },
+  });
+
+  viewElement.addLayer(earthquakeLayer);
+
+  const earthquakeLayerView = await viewElement.whenLayerView(earthquakeLayer);
+  let highlightHandler = null;
+
+  function formatDate(date) {
+    const fDate = new Date(date);
+    const year = fDate.getFullYear();
+    const month = new Intl.DateTimeFormat("en-US", { month: "long" }).format(fDate);
+    const day = fDate.getDate();
+    const hours = fDate.getHours();
+    const minutes = fDate.getMinutes();
+    const prefix = minutes < 10 ? "0" : "";
+    return `${day} ${month} ${year}, at ${hours}:${prefix}${minutes}`;
+  }
+
+  earthquakeLayer
+    .queryFeatures({
+      where: "mag > 7",
+      returnGeometry: true,
+      outFields: ["*"]
+    })
+    .then((result) => {
+      const features = result.features;
+      const footprintSelectTileGroup = document.getElementById("footprintSelectTileGroup");
+      if (!footprintSelectTileGroup) {
+        console.warn("calcite tile group not found; skipping earthquake tiles creation.");
+        return;
+      }
+
+      function createTileForEarthquake(feature) {
+        const attr = feature.attributes;
+        const heading = attr.place;
+        const description = `Mag ${attr.mag} | Depth ${attr.depth} km | ${formatDate(attr.time)}`;
+        const tileSelect = document.createElement("calcite-tile");
+        tileSelect.setAttribute("input-alignment", "end");
+        tileSelect.setAttribute("icon", "apply-selection-to-existing-view");
+        tileSelect.setAttribute("heading", heading);
+        tileSelect.setAttribute("description", description);
+        tileSelect.setAttribute("input-enabled", "true");
+
+        tileSelect.addEventListener("calciteTileSelect", () => {
+          zooming = true;
+          // remove previous highlight
+          highlightHandler?.remove();
+          highlightHandler = earthquakeLayerView?.highlight(feature);
+          // Wrap feature in a Graphic ensuring layer & popupTemplate context
+          const graphic = new Graphic({
+            geometry: feature.geometry,
+            attributes: feature.attributes,
+            layer: earthquakeLayer,
+            popupTemplate: earthquakeLayer.popupTemplate
+          });
+          viewElement.goTo({ target: feature, zoom: 4 }, { speedFactor: 0.5 })
+            .then(() => {
+              viewElement.openPopup({ features: [graphic], location: feature.geometry });
+            })
+            .catch((err) => console.warn("goTo failed", err));
+        });
+        footprintSelectTileGroup.appendChild(tileSelect);
+      }
+
+      features.forEach(createTileForEarthquake);
+    })
+    .catch(console.error);
+})();
 
 // require([
 //   "esri/Map",
@@ -271,7 +494,6 @@ notice?.addEventListener("calciteNoticeClose", function() {
 //     earthquakeLayer.elevationInfo = getDepth(6);
 //   });
 
-
 //   function rotate() {
 //     if (!view.interacting && !zooming) {
 //       const camera = view.camera.clone();
@@ -281,22 +503,22 @@ notice?.addEventListener("calciteNoticeClose", function() {
 //     }
 //   }
 
+//   // Modern Calcite tile creation logic (updated per latest sample)
 //     function createTileForFootprint(heading, description, feature) {
 //       const tileSelect = document.createElement("calcite-tile");
-
 //       tileSelect.setAttribute("input-alignment", "end");
 //       tileSelect.setAttribute("icon", "apply-selection-to-existing-view");
 //       tileSelect.setAttribute("heading", heading);
 //       tileSelect.setAttribute("description", description);
 //       tileSelect.setAttribute("input-enabled", "true");
-
-//       tileSelect.addEventListener("calciteTileSelect", (event) => {
+//       tileSelect.addEventListener("calciteTileSelect", () => {
 //         highlight?.remove();
-//         highlight = layerView.footprintLayerView.highlight(feature);
-
-//         viewElement.goTo({ target: feature, tilt: 70, scale: 2500, heading: 350 });
+//         // Safe optional chaining in case layerView/footprintLayerView are undefined in this context
+//         highlight = layerView?.footprintLayerView?.highlight(feature);
+//         // Prefer underlying view (map-components) if available
+//         const targetView = viewElement?.view || viewElement;
+//         targetView?.goTo({ target: feature, tilt: 70, scale: 2500, heading: 350 });
 //       });
-
 //       footprintSelectTileGroup.appendChild(tileSelect);
 //     }
 
