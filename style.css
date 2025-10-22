@@ -20,11 +20,6 @@ calcite-tile-group {
     width: var(--my-width);
 }
 
-#my-custom-group {
-    display: flex;
-    justify-content: center;
-}
-
 calcite-tile {
     flex: 1;
 }

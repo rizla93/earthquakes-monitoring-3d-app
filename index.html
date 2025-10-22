@@ -20,6 +20,7 @@ alpha-compositing-enabled>
             <arcgis-zoom slot="top-left"></arcgis-zoom>
             <arcgis-navigation-toggle slot="top-left"></arcgis-navigation-toggle>
             <arcgis-compass slot="top-left"></arcgis-compass>
+            <arcgis-legend slot="top-right"></arcgis-legend>
             <calcite-button id="info-button" icon-start="information" slot="bottom-right" kind="neutral"></calcite-button>
             <calcite-notice id="info-notice" icon="information" closable slot="bottom-left">
                 <div slot="title">How to read the scene</div>
@@ -30,7 +31,23 @@ alpha-compositing-enabled>
         </arcgis-scene>
 
         <calcite-shell-panel id="bottomPanel" slot="panel-bottom" position="start">
-            <div id="my-custom-group">
+            <div style="display:flex; justify-content:center; padding: 0.5rem 0.5rem 0 0.5rem;">
+              <calcite-label layout="inline" style="margin:0; align-items:center; gap:0.5rem;">
+                <span style="font-weight:500;">Sort by:</span>
+                <calcite-segmented-control id="tile-mode">
+                  <calcite-segmented-control-item value="topMag" checked >Magnitude</calcite-segmented-control-item>
+                  <calcite-segmented-control-item value="depth">Depth</calcite-segmented-control-item>
+                  <calcite-segmented-control-item value="latest">Recent</calcite-segmented-control-item>
+                </calcite-segmented-control>
+                <calcite-chip id="total-count" appearance="outline" style="margin-left:0.5rem;">
+                  Total Earthquakes: <span id="total-count-value">0</span>
+                </calcite-chip>
+                <calcite-chip id="last-update" appearance="outline" style="margin-left:0.5rem;">
+                  Updated: <span id="last-update-value">-</span>
+                </calcite-chip>
+              </calcite-label>
+            </div>
+            <div id="tiles-group">
                 <calcite-tile-group id="footprintSelectTileGroup"></calcite-tile-group>
             </div>
       </calcite-shell-panel>
