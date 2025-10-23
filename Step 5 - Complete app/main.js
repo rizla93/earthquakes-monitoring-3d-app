@@ -12,6 +12,10 @@
    *****************************************************************/
   const viewElement = document.querySelector("arcgis-scene");
 
+  viewElement.ground = {
+    opacity: 0,
+  };
+
   const countryBorders = new FeatureLayer({
     url: "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/World_Countries_(Generalized)/FeatureServer/0",
     renderer: {
@@ -31,38 +35,12 @@
     },
   });
 
-  // const plateTectonicBorders = new FeatureLayer({
-  //   url: "https://services2.arcgis.com/cFEFS0EWrhfDeVw9/arcgis/rest/services/plate_tectonics_boundaries/FeatureServer",
-  //   elevationInfo: {
-  //     mode: "on-the-ground",
-  //   },
-  //   renderer: {
-  //     type: "simple",
-  //     symbol: {
-  //       type: "line-3d",
-  //       symbolLayers: [
-  //         {
-  //           type: "line",
-  //           material: { color: [255, 133, 125, 0.7] },
-  //           size: 3,
-  //         },
-  //       ],
-  //     },
-  //   },
-  // });
-
-  viewElement.ground = {
-    opacity: 0,
-  };
-
   viewElement.basemap = new Basemap({
     baseLayers: [countryBorders],
   });
 
   await viewElement.viewOnReady();
 
-  viewElement.qualityProfile = "high";
-  viewElement.alphaCompositingEnabled = true;
   viewElement.environment = {
     background: {
       type: "color",
@@ -71,6 +49,10 @@
     starsEnabled: false,
     atmosphereEnabled: false,
   };
+
+  /*****************************************************************
+   * Earthquake symbology explanation message setup
+   *****************************************************************/
 
   const button = document.getElementById("info-button");
   const notice = document.getElementById("info-notice");
@@ -83,6 +65,10 @@
   notice?.addEventListener("calciteNoticeClose", function () {
     button.hidden = false;
   });
+
+  /*****************************************************************
+   * Earthquake layer setup
+   *****************************************************************/
 
   const exaggeratedElevation = {
     mode: "absolute-height",
@@ -168,6 +154,10 @@
     ],
   });
 
+  /*****************************************************************
+   * Earthquake info panel setup
+   *****************************************************************/
+
   const earthquakesLayerView = await viewElement.whenLayerView(
     earthquakesLayer
   );
@@ -177,7 +167,7 @@
     const last = earthquakesLayer?.editingInfo?.lastEditDate;
     if (last && lastUpdateEl)
       lastUpdateEl.textContent = new Date(last).toLocaleString();
-  } catch (e) {}
+  } catch (e) { }
   let highlightHandler = null;
   let allEarthquakeFeatures = [];
 
@@ -190,9 +180,8 @@
   function createTileForEarthquake(feature, container) {
     const attr = feature.attributes;
     const heading = attr.place;
-    const description = `Mag ${attr.mag} | Depth ${
-      attr.depth
-    } km | ${formatDate(attr.time)}`;
+    const description = `Mag ${attr.mag} | Depth ${attr.depth
+      } km | ${formatDate(attr.time)}`;
     const tileSelect = document.createElement("calcite-tile");
     tileSelect.setAttribute("input-alignment", "end");
     tileSelect.setAttribute("heading", heading);
