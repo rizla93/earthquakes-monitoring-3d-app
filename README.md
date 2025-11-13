@@ -53,7 +53,7 @@ The earthquake portal item is kept up to date in near real time via **ArcGIS Dat
 
 Result set is truncated (`slice(0, 10)`) to keep UI concise.
 
-## File Guide in the "Step 5 - Complete app" folder
+## File Guide
 
 | File         | Purpose                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------- |
