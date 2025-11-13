@@ -96,4 +96,6 @@ Then browse to `http://localhost:3000` (or printed port).
 
 Data attribution: USGS (earthquake events), Esri Living Atlas (country borders). Symbols & UI components provided by ArcGIS Maps SDK and Calcite Design System. Please ensure compliance with respective service terms when adapting or redistributing.
 
+This project was inspired by [https://github.com/RalucaNicola/JSAPI_demos](https://github.com/RalucaNicola/JSAPI_demos) thanks to Raluca for the amazing works!
+
 ---
