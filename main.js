@@ -81,6 +81,17 @@
   const earthquakesLayer = viewElement.map.allLayers.find(
     (layer) => layer.title === "Earthquakes"
   );
+  // Filter to only earthquakes from the last 365 days (TIMESTAMP is a date field)
+  const DAYS_BACK = 365;
+  const ONE_DAY_MS = 86400000;
+  const cutoffDate = new Date(Date.now() - DAYS_BACK * ONE_DAY_MS);
+  function esriDateLiteral(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `DATE '${y}-${m}-${d}'`;
+  }
+  earthquakesLayer.definitionExpression = `TIMESTAMP >= ${esriDateLiteral(cutoffDate)}`;
   earthquakesLayer.elevationInfo = exaggeratedElevation;
   earthquakesLayer.renderer = {
     type: "simple",
@@ -180,8 +191,7 @@
   function createTileForEarthquake(feature, container) {
     const attr = feature.attributes;
     const heading = attr.place;
-    const description = `Mag ${attr.mag} | Depth ${attr.depth
-      } km | ${formatDate(attr.time)}`;
+    const description = `Mag ${attr.mag} | Depth ${attr.depth} km | ${formatDate(attr.time ?? attr.TIMESTAMP)}`;
     const tileSelect = document.createElement("calcite-tile");
     tileSelect.setAttribute("input-alignment", "end");
     tileSelect.setAttribute("heading", heading);
@@ -224,7 +234,8 @@
     if (mode === "topMag") {
       subset.sort((a, b) => b.attributes.mag - a.attributes.mag);
     } else if (mode === "latest") {
-      subset.sort((a, b) => b.attributes.TIMESTAMP - a.attributes.TIMESTAMP);
+      // Parse TIMESTAMP as date strings
+      subset.sort((a, b) => new Date(b.attributes.TIMESTAMP) - new Date(a.attributes.TIMESTAMP));
     } else if (mode === "depth") {
       // Deepest first (descending depth). Handle missing values robustly.
       subset.sort((a, b) => {
@@ -254,13 +265,14 @@
     return `${day} ${month} ${year}, at ${hours}:${prefix}${minutes}`;
   }
 
+  // Count only features within the last 365 days (definitionExpression applied)
   const totalNumberOfFeatures = await earthquakesLayer.queryFeatureCount();
   const totalEl = document.getElementById("total-count-value");
   if (totalEl) totalEl.textContent = String(totalNumberOfFeatures);
 
   earthquakesLayer
     .queryFeatures({
-      where: "1=1",
+      where: `TIMESTAMP >= ${esriDateLiteral(cutoffDate)}`,
       returnGeometry: true,
       outFields: ["*"],
       maxRecordCountFactor: 5,
