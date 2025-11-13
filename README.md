@@ -30,6 +30,10 @@ This application visualizes recent significant earthquakes in an interactive 3D 
 | Country Borders                                              | Living Atlas Feature Service | Basemap contextualization                           |
 | (Commented optional) Plate Tectonic Boundaries               | ArcGIS Feature Service       | Potential additional contextual layer               |
 
+## Real-time Data Updates
+
+The earthquake portal item is kept up to date in near real time via **ArcGIS Data Pipelines**, which ingest and transform the upstream USGS earthquake feed into a curated FeatureLayer. Each pipeline run refreshes attributes (magnitude, depth, place, timestamp), and the app reflects freshness by showing the layer's `editingInfo.lastEditDate` in the “Updated” chip. This enables the scene to act as a live situational awareness view without manual data refresh steps.
+
 ## Architecture at a Glance
 
 | Layer             | Type               | Notes                                                                             |
